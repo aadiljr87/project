@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Audit Logs | ChurnGuard AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-color: #f0f2f5; --white: #ffffff; --primary: #1a73e8; --text-dark: #202124; --text-light: #5f6368; }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-color); color: var(--text-dark); margin: 0; display: flex; }
+        
+        /* Sidebar Styles (Matching Dashboard/Analytics) */
+        .sidebar { width: 250px; background: var(--white); height: 100vh; padding: 20px; position: fixed; border-right: 1px solid #dadce0; }
+        .logo { font-size: 1.4rem; font-weight: bold; color: var(--primary); margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+        .nav-link { display: flex; align-items: center; color: var(--text-light); padding: 12px 15px; text-decoration: none; border-radius: 8px; margin-bottom: 5px; transition: 0.2s; }
+        .nav-link:hover, .nav-link.active { background: #e8f0fe; color: var(--primary); }
+        .nav-link i { margin-right: 15px; font-size: 1.1rem; }
+
+        /* Main Content Area */
+        .main { margin-left: 290px; padding: 40px; width: calc(100% - 330px); }
+        .header { margin-bottom: 30px; }
+        
+        /* Table Card Design */
+        .card { background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #dadce0; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 15px; border-bottom: 2px solid #f1f3f4; color: var(--text-light); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 15px; border-bottom: 1px solid #f1f3f4; font-size: 0.95rem; color: #3c4043; }
+        tr:hover { background-color: #f8f9fa; }
+
+        /* Status Badges */
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .badge-danger { background: #fce8e6; color: #d93025; }
+        .badge-success { background: #e6f4ea; color: #1e8e3e; }
+
+        .risk-text { font-weight: bold; color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo"><i class="fas fa-shield-alt"></i> ChurnGuard</div>
+        <a href="/" class="nav-link"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a href="/analytics" class="nav-link"><i class="fas fa-chart-line"></i> Analytics</a>
+        <a href="/view_database" class="nav-link active"><i class="fas fa-database"></i> SQL Database</a>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <h1>System Audit Logs</h1>
+            <p style="color: var(--text-light);">Historical records of all hybrid model predictions and retention strategies.</p>
+        </div>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Customer ID</th>
+                        <th>Risk Score</th>
+                        <th>Result Status</th>
+                        <th>Action Strategy</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in logs %}
+                    <tr>
+                        <td><small style="color: var(--text-light);">#{{ row.id }}</small></td>
+                        <td style="font-weight: 500;">{{ row.customer_id }}</td>
+                        <td class="risk-text">{{ row.risk_score }}%</td>
+                        <td>
+                            <span class="badge {{ 'badge-danger' if 'Anomaly' in row.result else 'badge-success' }}">
+                                {{ row.result }}
+                            </span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--text-light);">{{ row.action_taken }}</td>
+                        <td style="font-size: 0.85rem; color: #9aa0a6;">{{ row.timestamp }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

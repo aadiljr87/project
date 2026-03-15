@@ -1,0 +1,88 @@
+from flask import Flask, render_template, request, redirect, jsonify
+import joblib, pandas as pd, sqlite3, os
+from datetime import datetime
+from sklearn.linear_model import LogisticRegression
+
+app = Flask(__name__)
+
+FEATURES = ['Subscription_Duration_Months', 'Last_Purchase_Days_Ago', 'Monthly_Spend', 'Customer_Support_Calls', 'Satisfaction_Score']
+TARGET = 'Is_Churn'
+CSV_FILE = 'ecommerce_customer_churn_data.csv'
+MODEL_FILE = 'model_lr.pkl'
+DB_FILE = 'churn_intelligence.db'
+
+def train_model():
+    if os.path.exists(CSV_FILE):
+        df = pd.read_csv(CSV_FILE)
+        X = df[FEATURES].fillna(df[FEATURES].median())
+        y = df[TARGET]
+        
+        # FIX: Added class_weight='balanced' to handle imbalance
+        model = LogisticRegression(max_iter=1000, class_weight='balanced')
+        model.fit(X, y)
+        
+        joblib.dump(model, MODEL_FILE)
+        return model
+    return None
+
+model_lr = train_model()
+
+def get_dashboard_data():
+    conn = sqlite3.connect(DB_FILE)
+    history = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 10", conn)
+    stats = pd.read_sql_query("SELECT AVG(risk_score) as avg_risk, COUNT(*) as total FROM audit_log", conn)
+    conn.close()
+    return {
+        "history": history.to_dict(orient='records'),
+        "avg_risk": round(stats['avg_risk'][0] or 0, 1),
+        "total_checks": stats['total'][0] or 0
+    }
+
+@app.route("/")
+def home():
+    return render_template("index.html", **get_dashboard_data())
+
+@app.route("/get_customer/<cust_id>")
+def get_customer(cust_id):
+    df = pd.read_csv(CSV_FILE)
+    customer = df[df['CustomerID'] == cust_id]
+    if not customer.empty:
+        return jsonify(customer.iloc[0][FEATURES].to_dict())
+    return jsonify({"error": "ID not found"}), 404
+
+@app.route("/predict", methods=["POST"])
+def predict():
+    try:
+        cust_id = request.form.get('customer_id_hidden', 'Manual Entry')
+        data = [float(request.form[f]) for f in FEATURES]
+        input_df = pd.DataFrame([data], columns=FEATURES)
+        
+        # Risk Probability from Logistic Regression
+        risk_prob = model_lr.predict_proba(input_df)[0][1] 
+        risk_percentage = round(risk_prob * 100, 1)
+        
+        # Status logic
+        status = "Churn Anomaly" if risk_percentage > 50 else "Stable Customer"
+
+        # Strategic Recommendations
+        rec = "Stable customer. Maintain standard engagement."
+        if status == "Churn Anomaly":
+            sat = float(request.form['Satisfaction_Score'])
+            if sat <= 2: rec = "🚨 Priority: Low satisfaction. Offer loyalty discount."
+            else: rec = "📧 Retention: Send personalized re-engagement offer."
+
+        # Save to Database
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute("""INSERT INTO audit_log 
+                     (customer_id, sub_months, recency, spend, calls, satisfaction, risk_score, result, timestamp) 
+                     VALUES (?,?,?,?,?,?,?,?,?)""",
+                     (cust_id, *data, risk_percentage, status, datetime.now().strftime("%H:%M:%S")))
+        conn.commit()
+        conn.close()
+
+        return render_template("index.html", result=status, risk=risk_percentage, rec=rec, **get_dashboard_data())
+    except Exception as e:
+        return f"Error: {e}"
+
+if __name__ == "__main__":
+    app.run(debug=True)

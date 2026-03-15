@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>System Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Macha, background light-ah mathunathala text colors-ah adjust pannirukkaen */
+        body { font-family: 'Inter', sans-serif; background: #f0f2f5; color: #1e293b; margin: 0; display: flex; }
+        .sidebar { width: 260px; background: #ffffff; height: 100vh; padding: 25px; position: fixed; border-right: 1px solid #dadce0; }
+        .main { margin-left: 310px; padding: 40px; width: 100%; }
+        
+        /* Chart box ippo neat white cards maari irukkum */
+        .chart-box { background: #ffffff; padding: 30px; border-radius: 15px; border: 1px solid #dadce0; width: 450px; margin: 40px auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        .nav-link { color: #5f6368; text-decoration: none; display: block; padding: 12px; margin-bottom: 8px; border-radius: 8px; transition: 0.3s; }
+        .nav-link:hover { background: #e8f0fe; color: #1a73e8; }
+        .nav-link i { margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2 style="color: #1a73e8;"><i class="fas fa-shield-alt"></i> ChurnGuard</h2>
+        <a href="/" class="nav-link"><i class="fas fa-desktop"></i> Dashboard</a>
+        <a href="/analytics" class="nav-link" style="background: #e8f0fe; color: #1a73e8;"><i class="fas fa-chart-pie"></i> Analytics</a>
+        <a href="/view_database" class="nav-link"><i class="fas fa-database"></i> SQL Database</a>
+    </div>
+
+    <div class="main">
+        <center><h1 style="color: #202124;">System Analytics Summary</h1></center>
+        
+        <div class="chart-box">
+            <canvas id="overallChart"></canvas>
+            <center>
+                <div style="margin-top: 25px; padding-top: 15px; border-top: 1px solid #eee;">
+                    <p style="color: #5f6368; font-weight: 600;">Total Predicted Records: <span style="color: #1a73e8;">{{ churn + safe }}</span></p>
+                </div>
+            </center>
+        </div>
+    </div>
+
+    <script>
+        // Chart labels-ah ippo dark color-ku mathittaen, appo thaan white card-la theriyum
+        new Chart(document.getElementById('overallChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Churn Anomaly', 'Stable Customers'],
+                datasets: [{
+                    data: [{{ churn }}, {{ safe }}],
+                    backgroundColor: ['#d93025', '#1e8e3e'],
+                    hoverOffset: 15,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: { 
+                responsive: true,
+                plugins: { 
+                    legend: { 
+                        position: 'bottom',
+                        labels: { 
+                            color: '#3c4043', // Dark text for white background
+                            font: { size: 14, weight: '500' },
+                            padding: 20
+                        } 
+                    } 
+                } 
+            }
+        });
+    </script>
+</body>
+</html>
